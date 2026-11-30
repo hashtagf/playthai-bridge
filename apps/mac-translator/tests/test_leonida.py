@@ -58,7 +58,7 @@ def test_current_caption_continues_when_history_count_is_capped():
     first["now"] = {"seq": 202, "th": "ไปกันเถอะ"}
     assert tail.observe(first) == "ไปกันเถอะ"
     first["now"] = None
-    assert tail.observe(first) == ""
+    assert tail.observe(first) is None
 
 
 def test_current_caption_validated_and_bounded():
@@ -67,3 +67,15 @@ def test_current_caption_validated_and_bounded():
     assert tail.observe({"now": {"th": "ก\x00ข"}}) == "กข"
     with pytest.raises(ValueError):
         tail.observe({"now": "wrong"})
+
+
+def test_short_caption_survives_coalesced_hide_in_capped_history():
+    tail = LiveTail()
+
+    def state(seq, text):
+        return {"now": None, "log": {"n": 200, "epoch": seq, "items": [{"seq": seq, "th": text}]}}
+
+    assert tail.observe(state(900, "เก่า")) is None
+    assert tail.observe(state(901, "ใหม่")) == "ใหม่"
+    assert tail.observe(state(901, "ใหม่")) is None
+    assert tail.observe(state(902, "ถัดไป")) == "ถัดไป"

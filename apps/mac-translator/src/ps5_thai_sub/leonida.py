@@ -26,14 +26,27 @@ class LiveTail:
         self.epoch = None
         self.count: int | None = None
         self.last = ""
+        self.last_sequence = None
+        self.snapshot_seen = False
 
     def observe(self, event):
         # The viewer history is a rolling 200-item buffer: n stops growing.
         # Its current-caption snapshot remains authoritative after that point.
         if "now" in event:
             current = event["now"]
+            items = event.get("log", {}).get("items", [])
+            newest = items[-1] if isinstance(items, list) and items else None
+            sequence = newest.get("seq") if isinstance(newest, dict) else None
+            changed = self.snapshot_seen and sequence is not None and sequence != self.last_sequence
+            self.snapshot_seen = True
+            self.last_sequence = sequence
             if current is None:
-                return ""
+                # now may clear immediately after a brief OCR line. Preserve reading time,
+                # and use the history sequence (not capped count or rotating epoch) to
+                # recover a new line coalesced with its hide event.
+                if not changed:
+                    return None
+                current = newest
             if not isinstance(current, dict) or not isinstance(current.get("th"), str):
                 raise ValueError("Invalid current viewer caption")
             text = current["th"].strip()
@@ -170,7 +183,7 @@ def main():
                     continue
                 if time.monotonic() - stamp > 3:
                     continue
-                caption = Caption.new(text)
+                caption = Caption.new(text, duration_ms=8000)
                 preview.send(caption)
                 LOG.info("New Leonida caption received (content not logged)")
                 if publisher and time.monotonic() >= retry_at:
