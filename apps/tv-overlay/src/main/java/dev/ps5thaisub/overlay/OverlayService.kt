@@ -20,6 +20,7 @@ class OverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var wm: WindowManager
     private var caption: TextView? = null
+    private var mirror: MirrorView? = null
     private val expire = Runnable { hide() }
     private var server: CaptionServer? = null
     private val audio = AudioPlayback()
@@ -29,8 +30,13 @@ class OverlayService : Service() {
             handler.postDelayed(this, 250)
         }
     }
-    private val pending = java.util.concurrent.atomic.AtomicReference<Caption?>(null)
-    private val drain = Runnable { pending.getAndSet(null)?.let { show(it.text, it.duration) } }
+    private val pending = java.util.concurrent.atomic.AtomicReference<Any?>(null)
+    private val drain = Runnable {
+        when (val item = pending.getAndSet(null)) {
+            is Caption -> show(item.text, item.duration)
+            is MirrorFrame -> showFrame(item)
+        }
+    }
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NotificationManager::class.java)
@@ -46,7 +52,9 @@ class OverlayService : Service() {
                     pending.set(item)
                     handler.removeCallbacks(drain)
                     handler.post(drain)
-                }, onAudio = { audio.receive(it) })
+                }, onAudio = { audio.receive(it) }, onFrame = { frame ->
+                    pending.set(frame); handler.removeCallbacks(drain); handler.post(drain)
+                })
             status = "Running • LAN port 8765"
         } catch (_: Exception) { status = "Local overlay ready; LAN port unavailable (restart service)" }
     }
@@ -73,7 +81,25 @@ class OverlayService : Service() {
         params.y = resources.displayMetrics.heightPixels * prefs.getInt("safe", 10) / 100
         if (view.parent == null) wm.addView(view, params) else wm.updateViewLayout(view, params)
     }
+    private fun showFrame(frame: MirrorFrame) {
+        handler.removeCallbacks(expire)
+        caption?.let { if (it.parent != null) wm.removeView(it) }; caption = null
+        if (frame.layers.isEmpty()) { hide(); return }
+        try {
+            val view = mirror ?: MirrorView(this)
+            view.update(frame)
+            if (view.parent == null) {
+                val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
+                params.gravity = Gravity.TOP or Gravity.LEFT
+                wm.addView(view, params)
+            }
+            mirror = view; handler.postDelayed(expire, frame.duration)
+        } catch (_: RuntimeException) { status = "Mirror frame rejected"; hide() }
+    }
     private fun show(text: String, duration: Long) {
+        mirror?.let { if (it.parent != null) wm.removeView(it) }; mirror = null
         handler.removeCallbacks(expire)
         if (text.isEmpty()) { hide(); return }
         try {
@@ -82,7 +108,7 @@ class OverlayService : Service() {
             handler.postDelayed(expire, duration)
         } catch (_: RuntimeException) { status = "Overlay rejected by device"; hide() }
     }
-    private fun hide() { handler.removeCallbacks(expire); caption?.let { if (it.parent != null) wm.removeView(it) }; caption = null }
+    private fun hide() { handler.removeCallbacks(expire); mirror?.let { if (it.parent != null) wm.removeView(it) }; mirror = null; caption?.let { if (it.parent != null) wm.removeView(it) }; caption = null }
     override fun onDestroy() { server?.close(); audio.close(); audioStatus = "Audio OFF"; handler.removeCallbacksAndMessages(null); hide(); running = false; status = "Stopped"; super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }

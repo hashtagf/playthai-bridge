@@ -26,8 +26,32 @@ class LiveTail:
         self.epoch = None
         self.count: int | None = None
         self.last = ""
+        self.last_sequence = None
+        self.snapshot_seen = False
 
     def observe(self, event):
+        # The viewer history is a rolling 200-item buffer: n stops growing.
+        # Its current-caption snapshot remains authoritative after that point.
+        if "now" in event:
+            current = event["now"]
+            items = event.get("log", {}).get("items", [])
+            newest = items[-1] if isinstance(items, list) and items else None
+            sequence = newest.get("seq") if isinstance(newest, dict) else None
+            changed = self.snapshot_seen and sequence is not None and sequence != self.last_sequence
+            self.snapshot_seen = True
+            self.last_sequence = sequence
+            if current is None:
+                # now may clear immediately after a brief OCR line. Preserve reading time,
+                # and use the history sequence (not capped count or rotating epoch) to
+                # recover a new line coalesced with its hide event.
+                if not changed:
+                    return None
+                current = newest
+            if not isinstance(current, dict) or not isinstance(current.get("th"), str):
+                raise ValueError("Invalid current viewer caption")
+            text = current["th"].strip()
+            text = "".join(c for c in text if ord(c) >= 32 or c == "\n")
+            return text.encode("utf-16-le")[:1000].decode("utf-16-le", errors="ignore")
         log = event.get("log")
         if not isinstance(log, dict):
             raise ValueError("Leonida event has no viewer log")
@@ -87,14 +111,14 @@ class LeonidaStream:
                         if "text/event-stream" not in response.headers.get("content-type", ""):
                             raise ValueError("Source is not Leonida web viewer")
                         self.connected = True
-                        LOG.info("Leonida viewer connected; waiting for a NEW caption")
+                        LOG.info("Leonida viewer connected; following current caption")
                         for event in sse_events(response.iter_lines()):
                             if self.stop.is_set():
                                 return
                             if not isinstance(event, dict):
                                 raise ValueError("Invalid viewer event")
                             text = tail.observe(event)
-                            if text:
+                            if text is not None:
                                 try:
                                     self.pending.get_nowait()
                                 except queue.Empty:
@@ -159,7 +183,7 @@ def main():
                     continue
                 if time.monotonic() - stamp > 3:
                     continue
-                caption = Caption.new(text)
+                caption = Caption.new(text, duration_ms=8000)
                 preview.send(caption)
                 LOG.info("New Leonida caption received (content not logged)")
                 if publisher and time.monotonic() >= retry_at:

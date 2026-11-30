@@ -33,11 +33,14 @@ does not make the home TV reachable from elsewhere.
 
 ## Behavior and limits
 
-- Reads the app's `/events` SSE endpoint. The initial viewer history and reconnect
-  history seed the cursor silently; only newly appended captions are forwarded.
+- Reads the app's `/events` SSE endpoint. The `now` snapshot is authoritative and
+  forwards the currently visible caption even when the rolling history is full. A null
+  snapshot does not immediately clear brief captions: new history `seq` values recover
+  short lines, including when the rolling count is capped and epoch rotates. Legacy
+  events without `now` retain history-tail behavior.
 - For bursts, displays only the newest caption. Suppresses adjacent identical Thai
   strings; bounds payloads to 500 UTF-16 units. No saved dialogue or corpus.
-- Caption expires after five seconds. This viewer-history adapter does not yet reproduce
+- Caption expires after eight seconds. This viewer-history adapter does not yet reproduce
   Leonida's exact on-screen hide timing or extend long messages until reading is finished.
 - Reconnects source after failures, keeps latest pending item only, drops items older than
   three seconds, and backs off TV sends after failure. It does not replay missed captions.
