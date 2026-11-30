@@ -139,3 +139,18 @@ and long-run stability remain unverified. See docs/HYBRID.md for plan and limita
 0.5.0 adds `leonida-tv-bridge`: forwards new captions from Leonida Mac's enabled LAN web viewer to Mac preview/optional existing TV overlay, with no library extraction or AI calls. 62 tests and mypy pass. Actual SSE connection verified; new gameplay captions and TV delivery still require verification. See docs/LEONIDA.md.
 
 0.6.0 / TV APK 0.2.0: experimental actual-Leonida-audio relay via `leonida-tv-bridge --audio`, app-only native capture, 100ms PCM packets, authenticated bounded receiver, mute/enable controls and disconnect watchdog. 66 Python and 7 Android JVM tests pass; APK builds. Actual TTS capture and TV/HDMI playback remain unverified. See docs/LEONIDA_AUDIO.md.
+
+## 2026-11-30: subtitle-window mirror
+
+APK 0.3.0 / Mac 0.7.0: native app-filtered main/history overlay screenshots, original
+RGBA and normalized game-relative placement, authenticated bounded scene endpoint,
+latest-only UI handoff and 1.5s stale-image expiry. Live capture produced two Thai
+subtitle layers (960x92 and 960x76) with alpha ranging from transparent to opaque.
+Initial capture took 663ms. 74 Python tests, 10 Android JVM tests, Ruff/mypy and APK
+build/lint pass. Exact TV alignment/expiry still requires installing this APK.
+User confirmed hearing the previous 0.2.0 Thai PCM test on TV; Leonida TTS still
+not confirmed and its read-aloud checkbox was off when inspected.
+Generic Android emulator visual check additionally confirmed both captured Thai layers
+rendering with original white/gray styles and transparent background. HTTP scene
+replacement, 1.5s expiry and empty-scene clear passed. Screenshot kept locally only
+(not published because it includes live third-party translated dialogue).

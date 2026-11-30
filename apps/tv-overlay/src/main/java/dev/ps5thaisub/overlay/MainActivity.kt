@@ -33,7 +33,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(layout) })
         fun label(text: String) = TextView(this).apply { this.text = text; textSize = 16f; layout.addView(this) }
         fun button(text: String, action: () -> Unit) { layout.addView(Button(this).apply { this.text = text; setOnClickListener { action() } }) }
-        label("PlayThai Bridge • HDMI feasibility test")
+        label("PlayThai Bridge 0.3 • Subtitle mirror")
         status = label("")
         val ips = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.filter { it is Inet4Address && it.isSiteLocalAddress }.joinToString { it.hostAddress ?: "" }
         label("TV address: $ips :8765 | Token: ${prefs.getString("token", "")}")
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         cycle("Text sp", "size", listOf(24, 32, 40, 48), 32)
         cycle("Opacity %", "opacity", listOf(0, 40, 65, 80), 65)
         cycle("Bottom %", "safe", listOf(5, 10, 15, 20), 10)
-        label("Test expires after 30 seconds. Start from this screen. No automatic boot start. Token is private; trusted LAN only.")
+        label("Mirror mode: Mac controls subtitle positions, fonts and colors. Text presets apply only to classic captions. Mirror clears after 1.5s without updates. Token is private; trusted LAN only.")
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
     }
     private fun command(action: String) {
