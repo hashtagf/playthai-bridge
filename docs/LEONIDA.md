@@ -33,8 +33,9 @@ does not make the home TV reachable from elsewhere.
 
 ## Behavior and limits
 
-- Reads the app's `/events` SSE endpoint. The initial viewer history and reconnect
-  history seed the cursor silently; only newly appended captions are forwarded.
+- Reads the app's `/events` SSE endpoint. The `now` snapshot is authoritative and
+  forwards the currently visible caption even when the rolling history is full. A null
+  snapshot clears the TV. Legacy events without `now` retain history-tail behavior.
 - For bursts, displays only the newest caption. Suppresses adjacent identical Thai
   strings; bounds payloads to 500 UTF-16 units. No saved dialogue or corpus.
 - Caption expires after five seconds. This viewer-history adapter does not yet reproduce

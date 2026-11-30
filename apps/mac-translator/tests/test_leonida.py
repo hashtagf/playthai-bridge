@@ -48,3 +48,22 @@ def test_sse_comments_multiline_and_multiple_events():
     assert list(sse_events(lines)) == [event([]), {}]
     with pytest.raises(ValueError):
         list(sse_events(["data: " + "x" * 200001]))
+
+
+def test_current_caption_continues_when_history_count_is_capped():
+    tail = LiveTail()
+    first = event(["เก่า"] * 200)
+    first["now"] = {"seq": 201, "th": "ขึ้นเลย!"}
+    assert tail.observe(first) == "ขึ้นเลย!"
+    first["now"] = {"seq": 202, "th": "ไปกันเถอะ"}
+    assert tail.observe(first) == "ไปกันเถอะ"
+    first["now"] = None
+    assert tail.observe(first) == ""
+
+
+def test_current_caption_validated_and_bounded():
+    tail = LiveTail()
+    assert len(tail.observe({"now": {"th": "ก" * 700}})) == 500
+    assert tail.observe({"now": {"th": "ก\x00ข"}}) == "กข"
+    with pytest.raises(ValueError):
+        tail.observe({"now": "wrong"})

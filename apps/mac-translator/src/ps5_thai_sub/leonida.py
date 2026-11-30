@@ -28,6 +28,17 @@ class LiveTail:
         self.last = ""
 
     def observe(self, event):
+        # The viewer history is a rolling 200-item buffer: n stops growing.
+        # Its current-caption snapshot remains authoritative after that point.
+        if "now" in event:
+            current = event["now"]
+            if current is None:
+                return ""
+            if not isinstance(current, dict) or not isinstance(current.get("th"), str):
+                raise ValueError("Invalid current viewer caption")
+            text = current["th"].strip()
+            text = "".join(c for c in text if ord(c) >= 32 or c == "\n")
+            return text.encode("utf-16-le")[:1000].decode("utf-16-le", errors="ignore")
         log = event.get("log")
         if not isinstance(log, dict):
             raise ValueError("Leonida event has no viewer log")
@@ -87,14 +98,14 @@ class LeonidaStream:
                         if "text/event-stream" not in response.headers.get("content-type", ""):
                             raise ValueError("Source is not Leonida web viewer")
                         self.connected = True
-                        LOG.info("Leonida viewer connected; waiting for a NEW caption")
+                        LOG.info("Leonida viewer connected; following current caption")
                         for event in sse_events(response.iter_lines()):
                             if self.stop.is_set():
                                 return
                             if not isinstance(event, dict):
                                 raise ValueError("Invalid viewer event")
                             text = tail.observe(event)
-                            if text:
+                            if text is not None:
                                 try:
                                     self.pending.get_nowait()
                                 except queue.Empty:
