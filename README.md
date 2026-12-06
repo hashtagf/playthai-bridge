@@ -6,6 +6,9 @@
 Mac เป็นตัวประมวลผล ส่วน APK บน Android TV แสดงซับและรับเสียงผ่าน LAN
 ไม่ใช่ผลิตภัณฑ์อย่างเป็นทางการของ Sony, PlayStation หรือ Leonida
 
+**เริ่มใช้งาน:** [คู่มือ Leonida ภาษาไทย ตั้งแต่ติดตั้งจนซับขึ้นทีวี](docs/LEONIDA.md) ·
+[ดาวน์โหลด APK 0.3.0 และ Mac 0.7.0](https://github.com/hashtagf/playthai-bridge/releases/tag/v0.7.0-preview.1)
+
 ## แสดงซับเหมือน Leonida บน Mac
 
 โหมดใหม่ **Subtitle mirror** ใช้ APK 0.3.0 และคำสั่ง `leonida-tv-mirror` เพื่อส่งภาพซับหลักและซับย้อนหลัง
@@ -16,8 +19,9 @@ Mac เป็นตัวประมวลผล ส่วน APK บน Androi
 
 | โหมด | สิ่งที่ต้องเปิดบน Mac | สถานะ |
 |---|---|---|
+| Leonida → Mirror ซับหลัก + ประวัติ | Leonida และ Remote Play ที่มองเห็นได้; ไม่ต้อง Web Viewer | ตรวจบน emulator แล้ว; รอตรวจ APK 0.3.0 บนทีวีจริง |
 | Leonida → ซับทีวี | Leonida และ Web Viewer | เชื่อม SSE ได้แล้ว; ยังต้องตรวจส่งซับใหม่ถึงทีวีจริง |
-| Leonida → ซับ + เสียงทีวี | เพิ่มอ่านออกเสียง และ `--audio` | ทดลอง; ยังไม่ยืนยันการจับเสียง TTS จริงและเสียงขณะเปิด HDMI |
+| Leonida → ซับ + เสียงทีวี | เพิ่มอ่านออกเสียง และ `--audio` | ทดลอง; จับสัญญาณเสียงได้; ยังต้องตรวจความชัดเจนและเสียงขณะเปิด HDMI |
 | Remote Play → OCR → AI | Remote Play, Ollama | อ่านซับอังกฤษ/แชท/มือถือในเกมได้ตามพื้นที่ที่ตั้ง |
 | Remote Play → เสียง + OCR → AI | เพิ่ม whisper.cpp | Hybrid ให้ OCR มาก่อน แล้วใช้เสียงเติมช่วงไม่มีซับ |
 
@@ -42,7 +46,10 @@ xcode-select --install  # เฉพาะเครื่องที่ยัง
 
 ## 2. ติดตั้ง APK บน Android TV
 
-APK สำหรับทดสอบอยู่ใน GitHub Actions → Build and test → Android artifact
+แนะนำดาวน์โหลด `playthai-bridge-tv-0.3.0-debug.apk` จาก [Release](https://github.com/hashtagf/playthai-bridge/releases/tag/v0.7.0-preview.1)
+แล้วส่งด้วย LocalSend ตาม [ขั้นตอนติดตั้งทีวี](docs/LEONIDA.md#ติดตั้งทีวีด้วย-localsend)
+
+อีกทางหนึ่ง APK สำหรับทดสอบอยู่ใน GitHub Actions → Build and test → Android artifact
 หรือสร้างเองตาม [คู่มือนักพัฒนา](docs/DEVELOPMENT.md)
 แตก ZIP ก่อนติดตั้งไฟล์ `tv-overlay-debug.apk`
 
@@ -63,6 +70,9 @@ Debug APK จาก CI อาจใช้ signing key ต่างจาก APK 
 
 ## 3. เชื่อม Leonida กับทีวี
 
+ดู [ขั้นตอนตั้งค่า Remote Play และ Leonida แบบละเอียด](docs/LEONIDA.md) ก่อนเริ่ม
+หากต้องการหน้าตาเหมือนแอป ให้ใช้โหมด Mirror ในคู่มือนั้น ส่วนคำสั่งด้านล่างเป็นโหมดข้อความผ่าน Web Viewer
+
 Mac และทีวีต้องอยู่ LAN ที่เข้าถึงกันได้ เปิด Leonida เชื่อม Remote Play ตามคู่มือของแอป
 แล้วเปิด **Web Viewer** และเปิด **อ่านออกเสียง** หากจะใช้เสียง
 
@@ -70,7 +80,7 @@ Mac และทีวีต้องอยู่ LAN ที่เข้าถ�
 
 ```sh
 export TV_IP=192.168.1.119        # เปลี่ยนให้ตรงทีวีปัจจุบัน
-export MAC_LAN_IP=192.168.1.61   # เปลี่ยนให้ตรง Mac ปัจจุบัน ไม่ใช่ IP ของทีวี
+export MAC_LAN_IP=192.168.1.129  # เปลี่ยนให้ตรง Mac ปัจจุบัน ไม่ใช่ IP ของทีวี
 read -s 'PS5_TV_TOKEN?ใส่ token จากทีวี: '
 export PS5_TV_TOKEN
 uv run --project apps/mac-translator send-test-caption --tv-host "$TV_IP" --text "ทดสอบซับไทยจาก Mac"
@@ -80,7 +90,7 @@ uv run --project apps/mac-translator leonida-tv-bridge --source "$MAC_LAN_IP" --
 ```
 
 เปิด `http://127.0.0.1:8766` เพื่อดู preview บน Mac ได้ด้วย
-ตัวส่งรอข้อความใหม่ ไม่ส่งประวัติเก่าตอนเชื่อมต่อ หากต้องการทดสอบโดยไม่มีทีวีให้ตัด `--target` ออก
+ตัวส่งรับซับปัจจุบันและซับใหม่ ไม่เล่นประวัติย้อนหลังทั้งหมดตอนเชื่อมต่อ หากต้องการทดสอบโดยไม่มีทีวีให้ตัด `--target` ออก
 ใช้ LAN IP ของ Mac ที่เปิดหน้า Leonida พอร์ต 8765 ได้จริง; IP ของ VPN อาจใช้ไม่ได้
 หยุดตัวส่งเดิมด้วย Ctrl-C ก่อนเปลี่ยนโหมด
 

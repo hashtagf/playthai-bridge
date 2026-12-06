@@ -1,67 +1,175 @@
-# Leonida Mac application and live-caption bridge
+# คู่มือ Leonida → PlayThai Bridge → ทีวี
 
-LeonidaSubTH 1.7.1 was installed from the publisher-linked Mac release. macOS Screen
-Recording is enabled and the application is configured for Remote Play. The app owns
-OCR and translation; this bridge only displays new captions from its user-enabled LAN
-web viewer. It does not access, copy, export or redistribute the translation library.
-This is an unofficial adapter to the current viewer output, not an advertised stable API.
-Publisher application: https://www.leonidasubth.com/mac
+สำหรับ Mac package **0.7.0** และ TV APK **0.3.0** อัปเดต 6 ธันวาคม 2026
+ขั้นตอน Leonida อ้างอิงหน้าจอที่ทดสอบกับ **LeonidaSubTH 1.7.1** ชื่อเมนูอาจต่างในรุ่นอื่น
 
-## Start
+Leonida อ่านและแปลข้อความจากภาพ Remote Play ส่วน PlayThai Bridge ส่งผลไปทีวี
+ไม่ต้องเปิด Ollama, OpenThai หรือ Whisper เมื่อใช้โหมด Leonida และไม่ต้องรันตัวแปล AI ของเราซ้อน
+โปรเจกต์นี้ไม่รวมแอปหรือคลังคำแปลของ Leonida และไม่ใช่ส่วนเสริมอย่างเป็นทางการ
 
-Enable **เปิดเว็บซับ + QR** in Leonida. Identify the Mac's reachable LAN IPv4. The app can
-show a VPN interface address rather than the Wi-Fi address. On this setup 10.6.12.2 did
-not respond, while 192.168.1.61 returned the Leonida viewer. Another unrelated service
-already uses 127.0.0.1:8765, so do not assume localhost points to Leonida or stop that service.
-The bridge requires a text/event-stream response and validates the viewer payload.
+## 1. เตรียม Mac และทีวี
+
+- Mac ใช้ macOS 14+ สำหรับการจับภาพ/เสียง พร้อม Python 3.12+, Git, uv และ Xcode Command Line Tools
+- ติดตั้ง PS Remote Play และเชื่อม PS5 ด้วยบัญชีของคุณเอง
+- ติดตั้ง Leonida แยกจาก [เว็บไซต์ผู้พัฒนา](https://www.leonidasubth.com/)
+- Mac กับ Android TV ต้องอยู่เครือข่าย LAN ที่เข้าถึงกันได้ ไม่ใช่ Wi-Fi สำหรับแขกที่แยกอุปกรณ์
+- ดาวน์โหลด [APK และแพ็กเกจรุ่น 0.7.0-preview.1](https://github.com/hashtagf/playthai-bridge/releases/tag/v0.7.0-preview.1)
+
+### ติดตั้งทีวีด้วย LocalSend
+
+1. ดาวน์โหลด `playthai-bridge-tv-0.3.0-debug.apk` บน Mac
+2. เปิด LocalSend ทั้ง Mac และทีวี เลือกส่งไฟล์ APK จาก Mac ไปชื่ออุปกรณ์ทีวี
+3. บนทีวี เลือก **Accept** ด้วยรีโมต รอรับครบ แล้วเปิดไฟล์ APK ผ่าน LocalSend หรือแอปจัดการไฟล์
+4. หากระบบขอสิทธิ์ติดตั้งจากแหล่งนี้ ให้อนุญาตแอปที่ใช้เปิด APK แล้วติดตั้ง
+5. เปิด PlayThai Bridge → **Request Overlay Permission** → อนุญาตแสดงทับแอปอื่น
+6. กลับเข้าแอป → **Start Service** → **Show Thai Test Subtitle** แล้วสลับไป HDMI ของ PS5
+7. จด IP และ token บนหน้าแอปทีวีไว้ใช้ใน Terminal ห้ามนำ token ขึ้น GitHub
+
+การรับไฟล์สำเร็จยังไม่ใช่การติดตั้งสำเร็จ ต้องเปิด APK และติดตั้งด้วย
+หากอัปเดตทับไม่ได้เพราะ signing key ต่าง ให้ใช้ APK จากแหล่งเดิมก่อน
+การถอนแล้วติดตั้งใหม่จะทำให้การตั้งค่าและ token เปลี่ยน ต้องกรอก token ใหม่บน Mac
+หากซับทดสอบไม่ขึ้นเหนือ HDMI ให้ตรวจ [คู่มือ M0](M0_INSTALL.md) ก่อนตั้งค่าตัวส่ง
+
+### เตรียมคำสั่งบน Mac (ครั้งแรก)
 
 ```sh
-uv run --project apps/mac-translator leonida-tv-bridge --source MAC_LAN_IP
+git clone https://github.com/hashtagf/playthai-bridge.git
+cd playthai-bridge
+uv sync --project apps/mac-translator --locked
+xcode-select --install  # เฉพาะเครื่องที่ยังไม่มี Command Line Tools
 ```
 
-Mac preview: http://127.0.0.1:8766/. When on the home network and TV overlay is running,
-export PS5_TV_TOKEN and restart with:
+ถ้าเคย clone แล้ว ให้เข้าโฟลเดอร์เดิมและอัปเดตแทน:
 
 ```sh
-uv run --project apps/mac-translator leonida-tv-bridge --source MAC_LAN_IP --target TV_IP
+git pull --ff-only
+uv sync --project apps/mac-translator --locked
 ```
 
-Run one subtitle publisher at a time. Ctrl-C stops the bridge. Leonida remains running.
-The existing TV APK is compatible; do not use Mac IP as TV IP. IPs may change between
-networks. Remote Play can be used away from home if connected, but this LAN-only bridge
-does not make the home TV reachable from elsewhere.
+## 2. ตั้งค่า Remote Play และ Leonida
 
-## Behavior and limits
+1. เปิด PS Remote Play เชื่อม PS5 ให้เห็นภาพเกมจริง และเปิดซับอังกฤษในเกม
+2. เปิด Leonida หากเห็นแค่ไอคอนบนแถบเมนู ให้คลิกแล้วเลือก **เปิดหน้าต่างหลัก**
+3. อนุญาต **Screen Recording** ให้ Leonida เมื่อระบบขอ แล้วปิด/เปิดแอปใหม่ตามคำแนะนำ macOS
+   หากหาไม่พบ ให้ค้นหา Screen Recording ใน System Settings → Privacy & Security
+4. วางหน้าต่าง Remote Play และ Leonida บนเดสก์ท็อป/Space เดียวกัน เพื่อให้เลือกแหล่งภาพได้
+5. ใน Leonida เลือก Remote Play เป็นแหล่งภาพ แล้วเปิดการอ่าน/แปลซับของแอป
+   ปรับพื้นที่อ่านให้ตรงซับในเกมตามตัวเลือกที่รุ่นนั้นมี
+6. ให้เกมแสดงบทสนทนา ตรวจว่ามีซับไทยขึ้นบน Mac ก่อน ถ้ายังไม่มี ให้แก้ฝั่ง Leonida ก่อนเริ่มส่งไปทีวี
+7. ถ้าจะใช้ Mirror ให้เปิดซับหลักและซับย้อนหลังที่ต้องการส่ง ปรับฟอนต์ สี และตำแหน่งใน Leonida
+   ให้อยู่ในบริเวณภาพเกมของ Remote Play และให้หน้าต่างเหล่านี้ยังมองเห็นได้
+8. **ปิดอ่านออกเสียงไว้สำหรับการใช้ซับอย่างเดียว** ไม่ต้องเปิดเสียงไทยเพื่อให้ซับทำงาน
 
-- Reads the app's `/events` SSE endpoint. The `now` snapshot is authoritative and
-  forwards the currently visible caption even when the rolling history is full. A null
-  snapshot does not immediately clear brief captions: new history `seq` values recover
-  short lines, including when the rolling count is capped and epoch rotates. Legacy
-  events without `now` retain history-tail behavior.
-- For bursts, displays only the newest caption. Suppresses adjacent identical Thai
-  strings; bounds payloads to 500 UTF-16 units. No saved dialogue or corpus.
-- Caption expires after eight seconds. This viewer-history adapter does not yet reproduce
-  Leonida's exact on-screen hide timing or extend long messages until reading is finished.
-- Reconnects source after failures, keeps latest pending item only, drops items older than
-  three seconds, and backs off TV sends after failure. It does not replay missed captions.
-- No AI calls, microphone recording or speech fallback in this mode. Keep the old hybrid
-  command available if needed, but do not run both publishers simultaneously.
-- Website terms restrict reuse/distribution of its library. No library is bundled here.
-  Any broader integration/distribution needs clarification with the publisher.
+Mirror ต้องอนุญาต Screen Recording ให้ Terminal/แอปที่ใช้รันคำสั่งด้วย เมื่อ macOS ขอ
+สิทธิ์ของ Leonida กับตัวส่งเป็นคนละส่วน ต้องปลดล็อก Mac และให้แหล่งภาพยังมองเห็นได้ขณะใช้งาน
 
-## Verification (2026-11-25)
+## 3. ทดสอบ Mac → ทีวี
 
-App launch and Screen Recording verified in UI. Main window reports Remote Play selected.
-Real viewer returned HTTP 200 and `/events` returned text/event-stream with v/now/en/log/font;
-initial log was empty. Running bridge connected successfully, with Mac preview available.
-62 Python tests and mypy pass, including initial/reconnect replay prevention, duplicate
-suppression, bounded output and SSE parsing. Live game captions and TV delivery remain
-unverified: user is away from home, no new caption has yet been observed by the bridge.
+เปิด Terminal แบบ zsh ในโฟลเดอร์โปรเจกต์ แล้วใส่ IP ทีวีปัจจุบัน:
 
-## Update (2026-12-06)
+```sh
+export TV_IP=192.168.1.119  # ตัวอย่าง เปลี่ยนตามหน้าแอปทีวี
+read -s 'PS5_TV_TOKEN?ใส่ token จากทีวี: '
+export PS5_TV_TOKEN
+uv run --project apps/mac-translator send-test-caption --tv-host "$TV_IP" --text "ทดสอบซับไทยจาก Mac"
+```
 
-77 Python tests pass. The bridge now follows the current caption and detects new history
-sequence numbers even when the rolling log reaches 200 items or its epoch changes. Brief
-captions can be recovered from the newest history entry without replaying the initial log.
-The user confirmed a direct Thai test caption on TV; sustained live-caption delivery after
-these fixes still needs gameplay verification.
+ขณะพิมพ์ token จะไม่มีตัวอักษรแสดง กด Enter เมื่อครบ
+ตัวแปรนี้มีผลใน Terminal หน้าต่างนี้เท่านั้น เปิดหน้าต่างใหม่ต้องตั้งค่าใหม่
+หากเห็นข้อความทดสอบบนทีวี แสดงว่าเส้นทางส่งข้อความทำงาน แต่ยังไม่ยืนยันการอ่านซับจาก Leonida
+
+## 4. เลือกส่งซับแบบใดแบบหนึ่ง
+
+หยุดตัวส่งเดิมด้วย **Ctrl-C** ก่อนเปลี่ยนโหมด อย่ารัน Mirror, bridge และ OCR/AI ไปทีวีเดียวกันพร้อมกัน
+
+### แบบ A: หน้าตาเหมือน Leonida — Mirror
+
+ใช้เมื่ออยากได้ทั้งซับหลักและซับย้อนหลัง ฟอนต์ สี ความโปร่งใส และตำแหน่งแบบบน Mac
+**ต้องใช้ APK 0.3.0** และไม่ต้องเปิด Web Viewer ของ Leonida
+
+```sh
+uv run --project apps/mac-translator leonida-tv-mirror --target "$TV_IP"
+```
+
+ตัวส่งจับเฉพาะหน้าต่างซับหลักและประวัติของ Leonida ที่รองรับ ไม่ได้ส่งภาพเกมหรือหน้าจอ Mac ทั้งหมด
+ดังนั้นแชท/ข้อความมือถือในเกมจะขึ้นทีวีต่อเมื่อ Leonida อ่านและแสดงเป็นซับในหน้าต่างเหล่านั้นแล้ว
+ไม่มีตัวแปลแชทเพิ่มในโหมดนี้ ปรับรูปแบบซับที่ Leonida; ปุ่มขนาดซับใน APK ใช้กับโหมดข้อความ
+
+ค่าเริ่มต้นเว้นแถบชื่อหน้าต่าง Remote Play 28 point หากใช้ภาพแบบไร้ขอบ/เต็มจอ ลอง:
+
+```sh
+uv run --project apps/mac-translator leonida-tv-mirror --target "$TV_IP" --titlebar 0
+```
+
+รายละเอียดตำแหน่ง การหมดอายุภาพ และข้อจำกัดอยู่ใน [คู่มือ Mirror](LEONIDA_MIRROR.md)
+
+### แบบ B: ส่งเฉพาะข้อความ — Web Viewer bridge
+
+ใช้เมื่อไม่ต้องการรูปแบบและประวัติเหมือน Leonida ทีวีจะแสดงข้อความด้วยรูปแบบของ APK
+
+1. ใน Leonida เปิด **เปิดเว็บซับ + QR**
+2. ใช้ LAN IP ของ Mac ที่เปิดหน้าเว็บซับได้จริง เช่น `http://192.168.1.129:8765/`
+   IP ที่แอปแสดงอาจเป็น VPN ให้เลือก IP ของเครือข่ายที่ทีวีเข้าถึงได้
+3. เปิด URL นี้บน Mac และตรวจว่าเป็นหน้า Leonida ไม่ใช่บริการอื่น พอร์ต 8765 ของ Mac กับทีวีเป็นคนละเครื่อง
+4. ตั้งค่า IP Mac แล้วรัน:
+
+```sh
+export MAC_LAN_IP=192.168.1.129  # ตัวอย่าง เปลี่ยนตาม Mac ปัจจุบัน
+uv run --project apps/mac-translator leonida-tv-bridge --source "$MAC_LAN_IP" --target "$TV_IP"
+```
+
+ดู preview ได้ที่ `http://127.0.0.1:8766` โหมดนี้ไม่ใช้ localhost เป็นแหล่ง Leonida โดยอัตโนมัติ
+หากต้องการทดสอบเฉพาะ Mac ให้ตัด `--target "$TV_IP"` ออก
+ตัวส่งรับซับปัจจุบันและซับใหม่ ไม่เล่นประวัติย้อนหลังทั้งหมดเมื่อเชื่อมต่อ
+ข้อความหายหลัง 8 วินาที จึงไม่ได้เลียนแบบเวลาซ่อนหรือรูปแบบซับของ Leonida อย่างตรงกัน
+
+## 5. เปิดใช้งานครั้งต่อไป / หยุดใช้งาน
+
+ทุกครั้ง: เปิดบริการทีวี → เชื่อม Remote Play → เปิด Leonida ให้ซับขึ้นบน Mac →
+ตั้ง IP/token ใน Terminal → รันตัวส่งแบบ A หรือ B → สลับทีวีไป HDMI ของ PS5
+ตรวจ IP อีกครั้งหลังเปลี่ยน Wi-Fi หรือรีสตาร์ตเราเตอร์
+
+หยุดตัวส่งด้วย **Ctrl-C** และกด **Stop Service** บนทีวีหากเลิกใช้
+Ctrl-C ไม่ได้ปิด Leonida หรือ Remote Play ถ้า Leonida ยังพูดอยู่ให้ปิดอ่านออกเสียงในแอปนั้นด้วย
+
+## 6. เสียงไทยเป็นตัวเลือก (ปิดไว้ได้)
+
+คำสั่งข้างต้นไม่ส่งเสียง หากต้องการเฉพาะซับ ไม่ต้องเพิ่ม `--audio` และปิดอ่านออกเสียงใน Leonida
+ถ้าต้องการลองเสียงภายหลัง:
+
+1. เปิดอ่านออกเสียงใน Leonida เลือกเสียงและความเร็ว แล้วทดสอบให้ Mac พูดได้ก่อน
+2. บนทีวี กด **Enable Thai Audio** หลัง Start Service
+3. หยุดตัวส่งเดิม แล้วเพิ่ม `--audio` ท้ายคำสั่ง Mirror หรือ bridge
+4. หยุดเสียงด้วย **Mute Thai Audio** บนทีวี พร้อมปิดอ่านออกเสียงใน Leonida
+   ถ้าต้องการซับต่อ ให้รีสตาร์ตตัวส่งโดยเอา `--audio` ออก
+
+ดู [คู่มือเสียง](LEONIDA_AUDIO.md) สำหรับการตรวจสัญญาณ การติดขัด และข้อจำกัด
+เสียงไม่จำเป็นต่อการอ่านซับ และยังไม่มีค่าความหน่วงรวมที่รับรองระหว่างเล่นจริง
+
+## แก้ปัญหาตามจุดที่ขาด
+
+| อาการ | สิ่งที่ตรวจ |
+|---|---|
+| Mac ไม่มีซับไทย | ภาพ Remote Play เชื่อมแล้วหรือไม่, ซับอังกฤษในเกม, สิทธิ์ Screen Recording และพื้นที่อ่านของ Leonida |
+| มีแต่ไอคอน Leonida | คลิกไอคอนแถบเมนู → เปิดหน้าต่างหลัก |
+| เลือก Remote Play ไม่ได้ | เปิดให้เห็นภาพบน Space เดียวกัน แล้วเลือกแหล่งภาพใหม่ |
+| ซับทดสอบจาก Mac ไม่ถึงทีวี | IP ทีวี, Start Service, token ปัจจุบัน, LAN/firewall พอร์ต 8765 |
+| 401 | token ไม่ตรงกับแอปทีวี โดยเฉพาะหลังถอน/ติดตั้งใหม่ |
+| Mirror แจ้ง 404/ให้ upgrade | ติดตั้ง APK 0.3.0 และเริ่ม service ใหม่ |
+| Mirror ไม่เห็นซับ แต่ Mac เห็น | สิทธิ์จับภาพของ Terminal, Mac ไม่ล็อก, หน้าต่างซับอยู่ในพื้นที่ Remote Play; ชื่อหน้าต่าง Leonida รุ่นใหม่อาจไม่ตรงที่รองรับ |
+| ตำแหน่ง Mirror ไม่ตรง | ตรวจ titlebar, อัตราส่วนภาพ และ overscan ทีวี; จัดตำแหน่งซับใน Leonida |
+| bridge ไม่รับซับ | เปิดเว็บซับ + QR, ใช้ IP Mac ที่ถูก, ตรวจหน้า viewer แล้วให้เกมมีบทสนทนาใหม่ |
+| ข้อความสลับ/หายแปลก ๆ | หยุดตัวส่งอื่น ให้เหลือผู้ส่งภาพ/ข้อความเพียงตัวเดียว |
+| ทีวีเห็นซับทดสอบ แต่ไม่มีซับเกม | เส้นทางทีวีใช้ได้แล้ว ให้ตรวจซับบน Mac และโหมดส่งที่กำลังรัน |
+| เสียงยังดังหลังหยุดตัวส่ง | ปิดอ่านออกเสียงใน Leonida; เสียงจาก Mac แยกจากตัวส่งทีวี |
+
+## ผลตรวจสอบและข้อจำกัด
+
+ผ่าน 77 Python tests และ 10 Android JVM tests พร้อม CI/build/lint
+จับภาพซับหลักและซับย้อนหลังจริงได้ และแสดงภาพโปร่งใสพร้อมการหมดอายุบน emulator แล้ว
+ผู้ใช้ยืนยันเห็นข้อความทดสอบและได้ยินเสียง PCM ทดสอบบนทีวีรุ่นก่อน
+
+ยังต้องติดตั้ง APK 0.3.0 เพื่อยืนยันตำแหน่ง Mirror เหนือ HDMI ความลื่น และความเสถียรระยะยาวบนทีวีจริง
+การส่งซับต่อเนื่องหลังแก้ rolling history ต้องตรวจขณะเล่นจริงด้วย
+ใช้เฉพาะ LAN ที่เชื่อถือได้ ไม่เปิดพอร์ตออกอินเทอร์เน็ต และไม่แชร์ token
+ดูรายละเอียดใน [ผลทดสอบ](../TEST_REPORT.md) และ [รายการตรวจฮาร์ดแวร์](MANUAL_ACCEPTANCE.md)

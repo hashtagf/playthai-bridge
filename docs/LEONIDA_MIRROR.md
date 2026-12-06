@@ -7,6 +7,8 @@ rendered text, font, color, background and placement relative to Remote Play. It
 not capture the entire display, game video, Leonida settings, or its translation library.
 Other overlay window names are deliberately excluded until verified.
 
+คู่มือภาษาไทยตั้งแต่ติดตั้งและตั้งค่า Leonida: [เริ่มใช้งาน Leonida](LEONIDA.md)
+
 ## Run
 
 1. Install `playthai-bridge-tv-0.3.0-debug.apk` over the previous locally signed APK.
