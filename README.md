@@ -140,6 +140,6 @@ HTTP ระหว่าง Mac–TV ไม่เข้ารหัส ใช้�
 [Build/test และ AI setup](docs/DEVELOPMENT.md) · [ผลทดสอบ](TEST_REPORT.md) ·
 [ข้อจำกัด](KNOWN_LIMITATIONS.md) · [รายการตรวจฮาร์ดแวร์](docs/MANUAL_ACCEPTANCE.md)
 
-ล่าสุดผ่าน 66 Python tests, 7 Android JVM tests, mypy, Ruff และ build/lint APK
+ล่าสุดผ่าน 77 Python tests, 10 Android JVM tests, mypy, Ruff และ build/lint APK
 การทดสอบอัตโนมัติไม่ยืนยันเสียง Leonida จริง, HDMI audio mixing, ARC/eARC,
 คุณภาพคำแปลหรือ latency ระหว่างเล่นจริง ยังต้องตรวจบน Mac/ทีวีของผู้ใช้

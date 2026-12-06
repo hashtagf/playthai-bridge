@@ -154,3 +154,15 @@ Generic Android emulator visual check additionally confirmed both captured Thai 
 rendering with original white/gray styles and transparent background. HTTP scene
 replacement, 1.5s expiry and empty-scene clear passed. Screenshot kept locally only
 (not published because it includes live third-party translated dialogue).
+
+## 2026-12-06: release verification
+
+77 Python tests pass, including rolling-history sequence tracking and brief-caption recovery.
+The latest feature commit passed GitHub CI (Android build/lint/10 JVM tests, Python
+checks and macOS native helper compilation). Mac 0.7.0 wheel and source distribution
+were rebuilt from the final caption fixes.
+
+Later live Leonida audio capture produced a nonzero signal (peak 0.400); the user
+confirmed a direct Thai test caption on TV. Neither proves sustained gameplay subtitle
+delivery or live TTS intelligibility. Audio stays optional/off. APK 0.3.0 physical-TV
+installation, mirror alignment, HDMI coexistence and long-run stability remain pending.

@@ -47,11 +47,11 @@ legacy captions retain their original 8KiB limits. APK 0.2.0 rejects this endpoi
 ## Verification
 
 - Live capture verified both main Thai caption and gray history caption, including placement.
-- Python 74 tests pass, Ruff and mypy pass; Android frame parser/HTTP tests cover auth,
+- Python 77 tests pass, Ruff and mypy pass; Android frame parser/HTTP tests cover auth,
   scene replacement, invalid geometry and oversized image dimensions.
 - A Thai synthesized test phrase was heard by the user on TV with APK 0.2.0 on Nov 30.
   This proves the PCM transport/playback path, not Leonida-specific TTS capture.
 - Generic Android emulator: both actual captured layers rendered with transparency; 1.5s
   expiry and explicit empty-scene clear removed the overlay. Physical TV alignment and HDMI behavior
-  still need installation and inspection on the physical TV. Live Leonida audio capture
-  remains separate and unverified (read-aloud was off in the inspected UI).
+  still need installation and inspection on the physical TV. Live Leonida audio capture later produced a nonzero signal (peak 0.400);
+  intelligibility and end-to-end delay remain unverified. Audio is optional and defaults off.

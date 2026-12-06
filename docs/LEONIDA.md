@@ -57,3 +57,11 @@ initial log was empty. Running bridge connected successfully, with Mac preview a
 62 Python tests and mypy pass, including initial/reconnect replay prevention, duplicate
 suppression, bounded output and SSE parsing. Live game captions and TV delivery remain
 unverified: user is away from home, no new caption has yet been observed by the bridge.
+
+## Update (2026-12-06)
+
+77 Python tests pass. The bridge now follows the current caption and detects new history
+sequence numbers even when the rolling log reaches 200 items or its epoch changes. Brief
+captions can be recovered from the newest history entry without replaying the initial log.
+The user confirmed a direct Thai test caption on TV; sustained live-caption delivery after
+these fixes still needs gameplay verification.
