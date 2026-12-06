@@ -6,6 +6,12 @@
 Mac เป็นตัวประมวลผล ส่วน APK บน Android TV แสดงซับและรับเสียงผ่าน LAN
 ไม่ใช่ผลิตภัณฑ์อย่างเป็นทางการของ Sony, PlayStation หรือ Leonida
 
+## แสดงซับเหมือน Leonida บน Mac
+
+โหมดใหม่ **Subtitle mirror** ใช้ APK 0.3.0 และคำสั่ง `leonida-tv-mirror` เพื่อส่งภาพซับหลักและซับย้อนหลัง
+พร้อมฟอนต์ สี และตำแหน่งเดิม ไม่แปลซ้ำ และไม่จับภาพเดสก์ท็อป
+ดู [วิธีติดตั้งและข้อจำกัด](docs/LEONIDA_MIRROR.md) — ยังต้องตรวจตำแหน่งบนทีวีจริงหลังอัปเดต
+
 ## เลือกโหมดใช้งาน
 
 | โหมด | สิ่งที่ต้องเปิดบน Mac | สถานะ |
@@ -15,7 +21,7 @@ Mac เป็นตัวประมวลผล ส่วน APK บน Androi
 | Remote Play → OCR → AI | Remote Play, Ollama | อ่านซับอังกฤษ/แชท/มือถือในเกมได้ตามพื้นที่ที่ตั้ง |
 | Remote Play → เสียง + OCR → AI | เพิ่ม whisper.cpp | Hybrid ให้ OCR มาก่อน แล้วใช้เสียงเติมช่วงไม่มีซับ |
 
-**เสียงทีวีต้องใช้ APK 0.2.0 ขึ้นไป**; Mac package ปัจจุบัน 0.6.0
+**เสียงทีวีต้องใช้ APK 0.2.0 ขึ้นไป**; Mac package ปัจจุบัน 0.7.0
 การแสดง overlay และการผสมเสียงขณะดู HDMI ขึ้นกับรุ่นทีวี ยังไม่รับรองทุกเครื่อง
 
 ## 1. เตรียมโปรเจกต์บน Mac
@@ -134,6 +140,6 @@ HTTP ระหว่าง Mac–TV ไม่เข้ารหัส ใช้�
 [Build/test และ AI setup](docs/DEVELOPMENT.md) · [ผลทดสอบ](TEST_REPORT.md) ·
 [ข้อจำกัด](KNOWN_LIMITATIONS.md) · [รายการตรวจฮาร์ดแวร์](docs/MANUAL_ACCEPTANCE.md)
 
-ล่าสุดผ่าน 66 Python tests, 7 Android JVM tests, mypy, Ruff และ build/lint APK
+ล่าสุดผ่าน 77 Python tests, 10 Android JVM tests, mypy, Ruff และ build/lint APK
 การทดสอบอัตโนมัติไม่ยืนยันเสียง Leonida จริง, HDMI audio mixing, ARC/eARC,
 คุณภาพคำแปลหรือ latency ระหว่างเล่นจริง ยังต้องตรวจบน Mac/ทีวีของผู้ใช้

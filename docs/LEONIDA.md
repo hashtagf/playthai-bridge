@@ -33,11 +33,14 @@ does not make the home TV reachable from elsewhere.
 
 ## Behavior and limits
 
-- Reads the app's `/events` SSE endpoint. The initial viewer history and reconnect
-  history seed the cursor silently; only newly appended captions are forwarded.
+- Reads the app's `/events` SSE endpoint. The `now` snapshot is authoritative and
+  forwards the currently visible caption even when the rolling history is full. A null
+  snapshot does not immediately clear brief captions: new history `seq` values recover
+  short lines, including when the rolling count is capped and epoch rotates. Legacy
+  events without `now` retain history-tail behavior.
 - For bursts, displays only the newest caption. Suppresses adjacent identical Thai
   strings; bounds payloads to 500 UTF-16 units. No saved dialogue or corpus.
-- Caption expires after five seconds. This viewer-history adapter does not yet reproduce
+- Caption expires after eight seconds. This viewer-history adapter does not yet reproduce
   Leonida's exact on-screen hide timing or extend long messages until reading is finished.
 - Reconnects source after failures, keeps latest pending item only, drops items older than
   three seconds, and backs off TV sends after failure. It does not replay missed captions.
@@ -54,3 +57,11 @@ initial log was empty. Running bridge connected successfully, with Mac preview a
 62 Python tests and mypy pass, including initial/reconnect replay prevention, duplicate
 suppression, bounded output and SSE parsing. Live game captions and TV delivery remain
 unverified: user is away from home, no new caption has yet been observed by the bridge.
+
+## Update (2026-12-06)
+
+77 Python tests pass. The bridge now follows the current caption and detects new history
+sequence numbers even when the rolling log reaches 200 items or its epoch changes. Brief
+captions can be recovered from the newest history entry without replaying the initial log.
+The user confirmed a direct Thai test caption on TV; sustained live-caption delivery after
+these fixes still needs gameplay verification.

@@ -51,3 +51,4 @@ jobs:
       - run: uv sync --locked
       - run: uv run python -c 'from ps5_thai_sub.ocr import WindowOCR; assert WindowOCR().command("--self-test")["text"] == "We have to leave before dawn."'
       - run: uv run python -c 'from ps5_thai_sub.remote_audio import build_helper; build_helper()'
+      - run: uv run python -c 'from ps5_thai_sub.mirror import build_helper; build_helper()'

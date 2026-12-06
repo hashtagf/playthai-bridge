@@ -67,15 +67,15 @@ ARC/eARC/Bluetooth outputs, depends on the TV and must be tested.
 
 ## Verification and outstanding hardware checks
 
-- Python: 66 tests pass; includes exact PCM reconstruction, no VAD truncation, bounded queue,
+- Python: 77 tests pass; includes exact PCM reconstruction, no VAD truncation, bounded queue,
   packet format, no retry of failed chunks and source-close handling.
-- Android: 7 JVM tests pass; includes auth/body bounds, invalid PCM rejection, active-session
+- Android: 10 JVM tests pass; includes auth/body bounds, invalid PCM rejection, active-session
   replay protection, explicit stop and monotonic expiry. APK build and lint pass.
-- Native source capture starts for Leonida; initial no-speech check returned silence. The
-  attempted sample click did not execute because the app moved to another Space. Actual
-  synthesized speech capture is **not yet verified**.
-- User is outside home. New APK installation, audible TV playback, HDMI coexistence, hardware
-  mute/stop/watchdog, intelligibility, jitter and actual delay still require hardware checks.
+- Actual Leonida speech capture later produced a nonzero signal (peak 0.400).
+- The user confirmed hearing a synthesized Thai PCM test through APK 0.2.0 on TV.
+  This verifies transport/playback, not live Leonida speech intelligibility.
+- Physical HDMI coexistence, ARC/eARC, mute/stop/watchdog, jitter and end-to-end delay
+  still require hardware checks. Audio remains optional and defaults off.
 
 AudioTrack implementation checked against Android's official reference:
 https://developer.android.com/reference/android/media/AudioTrack
